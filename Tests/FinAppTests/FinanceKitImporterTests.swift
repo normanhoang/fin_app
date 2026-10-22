@@ -35,17 +35,15 @@ final class FinanceKitImporterTests: XCTestCase {
         XCTAssertEqual(FinanceKitMapping.signed(-12, isDebit: true), -12, "magnitude is used")
     }
 
-    /// Device-observed: balances use the accounting indicator — Apple Cash holding
-    /// money comes back `.debit`, an Apple Card amount owed comes back `.credit`.
-    func testBalanceMappingFollowsAccountingIndicator() {
-        XCTAssertEqual(FinanceKitMapping.balance(50, isDebit: true, isLiability: false), 50,
-                       "Apple Cash balance (debit) is money held → positive")
-        XCTAssertEqual(FinanceKitMapping.balance(50, isDebit: false, isLiability: false), 50,
-                       "asset balances can't be overdrawn → positive either way")
-        XCTAssertEqual(FinanceKitMapping.balance(300, isDebit: false, isLiability: true), -300,
-                       "Apple Card amount owed (credit) → negative")
-        XCTAssertEqual(FinanceKitMapping.balance(20, isDebit: true, isLiability: true), 20,
-                       "overpaid card (debit) → positive")
+    /// Device-observed: the balance indicator flipped between iOS versions (Card owed
+    /// was `.credit` on 2026-10-17, `.debit` on iOS 27.0.1, same records), so the
+    /// sign comes from the account type alone.
+    func testBalanceSignFollowsAccountTypeNotIndicator() {
+        XCTAssertEqual(FinanceKitMapping.balance(50, isLiability: false), 50, "Apple Cash → positive")
+        XCTAssertEqual(FinanceKitMapping.balance(-50, isLiability: false), 50, "magnitude is used")
+        XCTAssertEqual(FinanceKitMapping.balance(158.83, isLiability: true), -158.83,
+                       "Apple Card amount owed → negative")
+        XCTAssertEqual(FinanceKitMapping.balance(-300, isLiability: true), -300, "magnitude is used")
     }
 
     func testFirstImportInsertsAccountAndTransactions() throws {

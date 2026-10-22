@@ -84,8 +84,7 @@ struct LiveFinanceKitSource: FinanceKitSource {
     /// (booked, available), each signed.
     private func amounts(_ balance: AccountBalance, isLiability: Bool) -> (Decimal?, Decimal?) {
         func signed(_ b: Balance) -> Decimal {
-            FinanceKitMapping.balance(b.amount.amount, isDebit: b.creditDebitIndicator == .debit,
-                                      isLiability: isLiability)
+            FinanceKitMapping.balance(b.amount.amount, isLiability: isLiability)
         }
         switch balance.currentBalance {
         case .booked(let b): return (signed(b), nil)

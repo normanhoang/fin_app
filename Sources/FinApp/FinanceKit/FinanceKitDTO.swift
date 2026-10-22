@@ -30,13 +30,11 @@ enum FinanceKitMapping {
         isDebit ? -amount.magnitude : amount.magnitude
     }
 
-    /// Balances use the accounting indicator instead (seen on device: Apple Cash
-    /// holding money is `.debit`, an Apple Card amount owed is `.credit`). Asset
-    /// balances (Cash/Savings) can't be overdrawn, so they're always positive —
-    /// robust to Apple's inconsistent asset indicator. A liability owed (credit)
-    /// is negative; overpaid (debit) is positive.
-    static func balance(_ amount: Decimal, isDebit: Bool, isLiability: Bool) -> Decimal {
-        guard isLiability else { return amount.magnitude }
-        return isDebit ? amount.magnitude : -amount.magnitude
+    /// Balances ignore the indicator: Apple flipped it between iOS versions
+    /// (Card owed was `.credit`, now `.debit`; Cash the reverse, same records).
+    /// Assets (Cash/Savings) are positive; a liability is owed → negative. An
+    /// overpaid card shows negative — rare, and better than a flipped sign.
+    static func balance(_ amount: Decimal, isLiability: Bool) -> Decimal {
+        isLiability ? -amount.magnitude : amount.magnitude
     }
 }
