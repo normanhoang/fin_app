@@ -77,6 +77,15 @@ https://normanhoang.github.io/fin_app/simplefin-setup
 ## Privacy Policy URL
 `https://normanhoang.github.io/fin_app/privacy`
 
+## What's New (version 1.11.1)
+`A fix for Apple Card, plus duplicate cleanup:
+
+• Apple Card balances from Apple Wallet show as owed again. A recent iOS update
+  flipped how Wallet reports them, so some cards appeared as a positive balance.
+• Added an account you were already tracking? FinApp spots likely duplicates
+  and, when you delete the old one, merges its history so your net worth
+  doesn't dip.`
+
 ## What's New (version 1.11.0)
 `Apple Wallet, self-updating loans, and duplicate cleanup:
 
