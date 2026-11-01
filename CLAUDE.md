@@ -64,9 +64,9 @@ which sets `txnFilter` then `selectedTab = AppTab.transactions.rawValue` to deep
 pre-filtered Transactions list. Page order: Accounts · Transactions · Dashboard · Recurring ·
 Settings (Dashboard centre + default); the `AppTab` rawValue == physical pager position ==
 tab-bar item index == the `launch(tab:)` indices in `FinAppUITests.swift`, so all **four**
-must move together when reordering. The pager uses a `LazyHStack`, so off-screen pages
-may not exist yet; the `launch` helper asserts the landing navigation bar rather than
-querying another page. The pager also `.ignoresSafeArea(.keyboard)` (keyboard resize
+must move together when reordering. The pager must stay an eager `HStack`: on iOS 27 a
+`LazyHStack` evicts pages, and a rebuilt `NavigationStack` keeps its bar hidden. The
+`launch` helper asserts the landing navigation bar rather than querying another page. The pager also `.ignoresSafeArea(.keyboard)` (keyboard resize
 shifted paging offsets), which kills SwiftUI's automatic focus scroll — screens with text
 fields restore room via `keyboardAvoiding()` + `KeyboardReveal`
 (`Support/KeyboardDismiss.swift`); see `TransactionDetailView`'s note field.

@@ -39,7 +39,10 @@ struct RootView: View {
         ZStack(alignment: .bottom) {
             ScrollViewReader { proxy in
                 ScrollView(.horizontal) {
-                    LazyHStack(spacing: 0) {
+                    // Eager on purpose: a LazyHStack evicts pages as you tour the tabs,
+                    // and on iOS 27 a NavigationStack rebuilt that way keeps its nav
+                    // bar hidden.
+                    HStack(spacing: 0) {
                         // Order: Accounts · Transactions · Dashboard · Recurring · Settings.
                         // (Budgets hidden for now, kept in the codebase.)
                         pageView(AccountsView(), AppTab.accounts.rawValue)
