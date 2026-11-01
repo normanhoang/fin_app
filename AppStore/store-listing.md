@@ -77,6 +77,13 @@ https://normanhoang.github.io/fin_app/simplefin-setup
 ## Privacy Policy URL
 `https://normanhoang.github.io/fin_app/privacy`
 
+## What's New (version 1.11.2)
+`A fix for missing page titles:
+
+• The title bar at the top of Dashboard, Recurring, and Settings stays put now.
+  After moving between tabs on iOS 27, it could disappear, along with its
+  buttons.`
+
 ## What's New (version 1.11.1)
 `A fix for Apple Card, plus duplicate cleanup:
 
