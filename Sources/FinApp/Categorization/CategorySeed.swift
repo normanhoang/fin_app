@@ -40,6 +40,22 @@ enum CategorySeed {
              keywords: ["cinema", "movie", "theater", "theatre", "amc", "regal", "concert", "ticketmaster", "stubhub", "steam", "playstation", "xbox", "nintendo", "bowling", "arcade", "museum"]),
         Seed(name: "Transfers", color: "#8E8E93", icon: "arrow.left.arrow.right", isIncome: false,
              keywords: ["transfer", "venmo", "zelle", "withdrawal", "atm", "paypal"]),
+        // Keywords match as substrings, so avoid short words ("pet", "spa", "tire", "auto")
+        // that hide inside unrelated merchant names.
+        Seed(name: "Pet", color: "#E0A458", icon: "pawprint", isIncome: false,
+             keywords: ["petco", "petsmart", "chewy", "veterinary", "banfield", "rover.com"]),
+        Seed(name: "Donations", color: "#00C7BE", icon: "heart", isIncome: false,
+             keywords: ["donation", "charity", "gofundme", "red cross", "unicef"]),
+        Seed(name: "Personal Care", color: "#FF9EC4", icon: "scissors", isIncome: false,
+             keywords: ["salon", "barber", "massage", "ulta", "sephora", "nail"]),
+        Seed(name: "Fitness", color: "#0A84FF", icon: "dumbbell", isIncome: false,
+             keywords: ["gym", "fitness", "equinox", "peloton", "classpass", "orangetheory"]),
+        Seed(name: "Fees & Charges", color: "#B35C44", icon: "percent", isIncome: false,
+             keywords: ["overdraft", "late fee", "service fee", "annual fee", "foreign transaction fee",
+                        "finance charge", "interest charge"]),
+        Seed(name: "Auto", color: "#7D8FA9", icon: "wrench.and.screwdriver", isIncome: false,
+             keywords: ["jiffy lube", "autozone", "auto parts", "car wash", "dmv", "discount tire",
+                        "pep boys", "midas", "valvoline"]),
     ]
 
     @MainActor

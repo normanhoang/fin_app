@@ -117,6 +117,26 @@ final class CategorySeedTests: XCTestCase {
         XCTAssertEqual(snaps.first?.value, 250)
     }
 
+    func testNewSeedCategoriesRouteMerchants() {
+        CategorySeed.seedIfNeeded(in: ctx)
+        let cases: [(payee: String, expected: String?)] = [
+            ("PETCO #1234", "Pet"),
+            ("GOFUNDME DONATION", "Donations"),
+            ("GREAT CLIPS BARBER", "Personal Care"),   // beats Bars' "bar"
+            ("PLANET FITNESS", "Fitness"),
+            ("INTEREST CHARGE ON PURCHASES", "Fees & Charges"), // beats Income's "interest"
+            ("JIFFY LUBE", "Auto"),
+            ("CARPET CLEANERS", nil),                  // no bare "pet" keyword
+            ("SPARK DRIVER", nil),                     // no bare "spa" keyword
+        ]
+        for (i, c) in cases.enumerated() {
+            let txn = Transaction(id: "n\(i)", posted: Date(), amount: -10, detail: c.payee, payee: c.payee)
+            ctx.insert(txn)
+            CategorizationEngine.categorizeAll(in: ctx)
+            XCTAssertEqual(txn.category?.name, c.expected, c.payee)
+        }
+    }
+
     func testCategorizeAllAssignsFromSeededRules() {
         CategorySeed.seedIfNeeded(in: ctx)
         let txn = Transaction(id: "t1", posted: Date(), amount: -12, detail: "AMAZON MARKETPLACE", payee: "Amazon")
