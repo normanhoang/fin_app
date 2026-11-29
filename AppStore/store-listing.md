@@ -78,8 +78,11 @@ https://normanhoang.github.io/fin_app/simplefin-setup
 `https://normanhoang.github.io/fin_app/privacy`
 
 ## What's New (version 1.11.2)
-`A fix for missing page titles:
+`New spending categories, plus a fix for missing page titles:
 
+• Six new categories: Pet, Donations, Personal Care, Fitness, Fees & Charges,
+  and Auto. FinApp files matching charges into them automatically — vet bills,
+  gym memberships, overdraft fees, oil changes, and more.
 • The title bar at the top of Dashboard, Recurring, and Settings stays put now.
   After moving between tabs on iOS 27, it could disappear, along with its
   buttons.`
