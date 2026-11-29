@@ -27,7 +27,8 @@ create and nothing to track.
 WHAT YOU GET
 
 • Net worth at a glance — every account in one balance, with a history graph you
-  can scrub through across time ranges from a month to all time.
+  can scrub through across time ranges from a month to all time. Leave out any
+  account you track but don't own outright, like a shared joint account.
 • Automatic categories — transactions are sorted into Groceries, Dining,
   Transport, Subscriptions, and more, with rules you can tune and a Dashboard
   list that curates itself around where you actually spend.
@@ -76,6 +77,14 @@ https://normanhoang.github.io/fin_app/simplefin-setup
 
 ## Privacy Policy URL
 `https://normanhoang.github.io/fin_app/privacy`
+
+## What's New (version 1.12.0)
+`Choose which accounts count toward your net worth:
+
+• New "Include in Net Worth" switch on every account. Turn it off for an account
+  you want to see but not count — a shared joint account, say. It stays in your
+  Accounts list, marked "not in net worth", and drops out of every net-worth
+  total.`
 
 ## What's New (version 1.11.2)
 `New spending categories, plus a fix for missing page titles:
