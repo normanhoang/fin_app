@@ -676,11 +676,16 @@ struct AccountDetailView: View {
         try? context.save()
     }
 
-    /// Persist the toggle and restage today's net-worth snapshot so the history
-    /// graph's latest point matches. Earlier days are left as recorded.
+    /// Persist the toggle and rewrite net-worth history from this account's
+    /// balance rows so the graph stays smooth. All or nothing: a partial
+    /// rewrite would skew past totals.
     private func applyNetWorthInclusion() {
-        try? NetWorthSnapshotService.stage(value: Analytics.netWorth(allAccounts), in: context)
-        try? context.save()
+        do {
+            try NetWorthSnapshotService.stageInclusionChange(for: account, in: context)
+            try context.save()
+        } catch {
+            context.rollback()
+        }
     }
 
     /// Persist the edited name as a `customName` override (cleared when it's

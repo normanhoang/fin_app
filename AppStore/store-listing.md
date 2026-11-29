@@ -84,7 +84,7 @@ https://normanhoang.github.io/fin_app/simplefin-setup
 • New "Include in Net Worth" switch on every account. Turn it off for an account
   you want to see but not count — a shared joint account, say. It stays in your
   Accounts list, marked "not in net worth", and drops out of every net-worth
-  total.`
+  total — your net-worth history too, so the graph doesn't jump.`
 
 ## What's New (version 1.11.2)
 `New spending categories, plus a fix for missing page titles:
