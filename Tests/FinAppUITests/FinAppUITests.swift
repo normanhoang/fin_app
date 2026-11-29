@@ -455,6 +455,24 @@ final class FinAppUITests: XCTestCase {
                       "Renamed account not shown in list")
     }
 
+    // Excluding an account from net worth tags its row in the list.
+    func testExcludeAccountFromNetWorth() {
+        let app = launch(tab: 0)
+        let row = app.descendants(matching: .any).matching(identifier: "accountRow-s-card").firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 8), "Account row not found")
+        row.tap()
+
+        let toggle = app.switches["includeInNetWorthToggle"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "Net worth toggle missing")
+        XCTAssertEqual(toggle.value as? String, "1")
+        toggle.switches.firstMatch.tap()
+        XCTAssertEqual(toggle.value as? String, "0")
+
+        app.navigationBars.buttons.element(boundBy: 0).tap() // back to list
+        let tag = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'not in net worth'")).firstMatch
+        XCTAssertTrue(tag.waitForExistence(timeout: 5), "Excluded tag not shown in list")
+    }
+
     // Duplicate accounts: a manual "Old Checking" next to the synced "Checking"
     // is flagged with a banner + row badge; Review → merge-and-delete removes it.
     func testDuplicateBannerReviewMergesAndDeletes() {

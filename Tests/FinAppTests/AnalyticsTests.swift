@@ -90,6 +90,14 @@ final class AnalyticsTests: XCTestCase {
         XCTAssertEqual(Analytics.netWorth(accounts), Decimal(string: "2900.00"))
     }
 
+    func testNetWorthSkipsExcludedAccounts() {
+        _ = account("5000.00")
+        let joint = account("2000.00")
+        joint.excludeFromNetWorth = true
+        let accounts = try! ctx.fetch(FetchDescriptor<Account>())
+        XCTAssertEqual(Analytics.netWorth(accounts), Decimal(string: "5000.00"))
+    }
+
     func testSpendingByCategoryIgnoresHiddenAndIncludesTransfers() {
         // The Dashboard's Auto category mode relies on both properties.
         let hidden = cat("Food")

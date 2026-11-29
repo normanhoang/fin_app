@@ -42,6 +42,9 @@ final class Account {
     /// existed — `DuplicateDetector` treats those as older than any dated account.
     /// Defaulted for lightweight migration.
     var createdAt: Date? = nil
+    /// User opt-out from net worth (e.g. a shared joint account): still listed,
+    /// but left out of every net-worth total. Defaulted for lightweight migration.
+    var excludeFromNetWorth: Bool = false
     @Relationship(deleteRule: .cascade, inverse: \LoanSchedule.account)
     var loanSchedule: LoanSchedule? = nil
 

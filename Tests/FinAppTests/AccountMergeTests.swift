@@ -66,6 +66,38 @@ final class AccountMergeTests: XCTestCase {
         XCTAssertEqual(try netWorthByDay(ctx), [12: 1000, 13: 1000, 14: 1000, 15: 1000, 16: 1000])
     }
 
+    /// An unrelated excluded account's rows aren't in the total, so they must not
+    /// block the overlap correction.
+    func testExcludedOtherAccountDoesNotBlockCorrection() throws {
+        let container = AppSchema.makeInMemoryContainer()
+        let ctx = container.mainContext
+        let (old, kept) = seedOverlap(ctx)
+        account(ctx, "joint").excludeFromNetWorth = true
+        snap(ctx, "joint", 12...16, 500)
+        try ctx.save()
+
+        let result = try AccountMerge.delete(old, mergingInto: kept, in: ctx, calendar: cal)
+
+        XCTAssertEqual(result, AccountMerge.Result(overlapDays: 1, movedRows: 2))
+        XCTAssertEqual(try netWorthByDay(ctx)[14], 1000)
+    }
+
+    /// An excluded old account was never counted, so no total is reduced.
+    func testExcludedOldAccountLeavesTotalsAlone() throws {
+        let container = AppSchema.makeInMemoryContainer()
+        let ctx = container.mainContext
+        let (old, kept) = seedOverlap(ctx)
+        old.excludeFromNetWorth = true
+        try ctx.fetch(FetchDescriptor<NetWorthSnapshot>())
+            .forEach { $0.value -= cal.component(.day, from: $0.day) <= 14 ? 100 : 0 }
+        try ctx.save()
+
+        let result = try AccountMerge.delete(old, mergingInto: kept, in: ctx, calendar: cal)
+
+        XCTAssertEqual(result?.overlapDays, 0)
+        XCTAssertEqual(try netWorthByDay(ctx), [12: 900, 13: 900, 14: 1000, 15: 1000, 16: 1000])
+    }
+
     func testPreExistenceRowsMovedToKept() throws {
         let container = AppSchema.makeInMemoryContainer()
         let ctx = container.mainContext

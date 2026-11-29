@@ -48,7 +48,8 @@ struct AccountsView: View {
         let type: AccountType
         let accounts: [Account]
         var id: String { type.rawValue }
-        var subtotal: Decimal { accounts.reduce(Decimal(0)) { $0 + $1.balance } }
+        /// Net-worth-excluded accounts stay listed but don't count toward totals.
+        var subtotal: Decimal { Analytics.netWorth(accounts) }
     }
 
     private func groups(debt: Bool) -> [TypeGroup] {
@@ -554,6 +555,12 @@ struct AccountDetailView: View {
                     }
                 }
                 .tint(Color.textPrimary)
+                Toggle("Include in Net Worth", isOn: Binding(
+                    get: { !account.excludeFromNetWorth },
+                    set: { account.excludeFromNetWorth = !$0 }
+                ))
+                .tint(Color.brand)
+                .accessibilityIdentifier("includeInNetWorthToggle")
                 if account.isManual && account.accountType.isDebt {
                     Text("Enter the amount you owe; it's stored as a debt.")
                         .font(.caption).foregroundStyle(Color.textSecondary)
@@ -612,6 +619,7 @@ struct AccountDetailView: View {
         .onChange(of: editedName) { applyRename() }
         .onChange(of: balanceText) { applyBalance() }
         .onChange(of: account.accountType) { applyBalance() }
+        .onChange(of: account.excludeFromNetWorth) { applyNetWorthInclusion() }
         .onChange(of: account.balance) { _, new in
             if Decimal(string: balanceText, locale: .current)?.magnitude != new.magnitude {
                 balanceText = LoanDraft.text(new.magnitude)
@@ -668,6 +676,13 @@ struct AccountDetailView: View {
         try? context.save()
     }
 
+    /// Persist the toggle and restage today's net-worth snapshot so the history
+    /// graph's latest point matches. Earlier days are left as recorded.
+    private func applyNetWorthInclusion() {
+        try? NetWorthSnapshotService.stage(value: Analytics.netWorth(allAccounts), in: context)
+        try? context.save()
+    }
+
     /// Persist the edited name as a `customName` override (cleared when it's
     /// blank or matches the bank-provided name), so it survives re-syncs.
     private func applyRename() {
@@ -683,7 +698,8 @@ extension Account {
     /// sync time is dropped from the row; the overall "synced" stamp lives in the footer.
     var listMeta: String {
         let type = accountType.displayName
-        guard source == .manual else { return type }
-        return loanSchedule != nil && accountType == .loan ? "\(type) · auto" : "\(type) · manual"
+        let excluded = excludeFromNetWorth ? " · not in net worth" : ""
+        guard source == .manual else { return type + excluded }
+        return (loanSchedule != nil && accountType == .loan ? "\(type) · auto" : "\(type) · manual") + excluded
     }
 }

@@ -18,9 +18,10 @@ enum Analytics {
     }
 
     /// Net worth = Assets + Debts. Debt balances are stored negative, so a plain
-    /// sum of every account balance already nets the debts out.
+    /// sum of every account balance already nets the debts out. Accounts the
+    /// user excluded from net worth are skipped.
     static func netWorth(_ accounts: [Account]) -> Decimal {
-        accounts.reduce(Decimal(0)) { $0 + $1.balance }
+        accounts.filter { !$0.excludeFromNetWorth }.reduce(Decimal(0)) { $0 + $1.balance }
     }
 
     static func inMonth(_ txns: [Transaction], of date: Date, calendar: Calendar) -> [Transaction] {
