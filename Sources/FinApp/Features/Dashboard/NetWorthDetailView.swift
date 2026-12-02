@@ -27,25 +27,10 @@ struct NetWorthDetailView: View {
     @Query(sort: \AccountBalanceSnapshot.day) private var accountSnapshots: [AccountBalanceSnapshot]
     @Query private var accounts: [Account]
     @State private var range: NWRange = .sixMonths
-    @State private var selectedDate: Date?
-    /// True while a finger is down on the chart, so page swiping is blocked from
-    /// touch-down — not just once a scrub selection engages.
-    @State private var chartTouch = false
 
     private var filtered: [NetWorthSnapshot] {
         guard let start = range.start() else { return snapshots }
         return snapshots.filter { $0.day >= start }
-    }
-
-    /// Y range hugging the data (not zero-based) so small changes read as slope.
-    /// Top headroom keeps the scrub popup clear of a near-max dot.
-    private var yDomain: ClosedRange<Double> {
-        let vals = filtered.map { ($0.value as NSDecimalNumber).doubleValue }
-        let maxV = vals.max() ?? 1
-        let minV = vals.min() ?? 0
-        // Flat history (or a single value) still needs a non-zero span.
-        let span = Swift.max(maxV - minV, Swift.max(abs(maxV) * 0.01, 1))
-        return (minV - span * 0.08) ... (maxV + span * 0.25)
     }
 
     /// Fractional change across the selected range; nil when <2 points or zero baseline.
@@ -55,14 +40,6 @@ struct NetWorthDetailView: View {
         guard from != 0 else { return nil }
         let to = (last.value as NSDecimalNumber).doubleValue
         return (to - from) / abs(from)
-    }
-
-    /// Snapshot in `filtered` whose day is closest to the scrubbed x-position.
-    private var selectedSnapshot: NetWorthSnapshot? {
-        guard let selectedDate else { return nil }
-        return filtered.min {
-            abs($0.day.timeIntervalSince(selectedDate)) < abs($1.day.timeIntervalSince(selectedDate))
-        }
     }
 
     var body: some View {
@@ -95,15 +72,7 @@ struct NetWorthDetailView: View {
         }
         .navigationTitle("Net Worth")
         .navigationBarTitleDisplayMode(.inline)
-        // While a finger is on the chart or a scrub selection is active, the
-        // horizontal drag is the chart's — block the left-swipe-to-next-tab
-        // gesture so scrubbing can't page away.
-        .onChange(of: selectedDate) { updateSuppress() }
         .onDisappear { router.suppressPageSwipe = false }
-    }
-
-    private func updateSuppress() {
-        router.suppressPageSwipe = chartTouch || selectedDate != nil
     }
 
     private var rangePicker: some View {
@@ -148,90 +117,11 @@ struct NetWorthDetailView: View {
                 .foregroundStyle(Color.textSecondary)
                 .frame(maxWidth: .infinity, minHeight: 200)
         } else {
-            Chart(filtered) { point in
-                LineMark(
-                    x: .value("Day", point.day, unit: .day),
-                    y: .value("Net Worth", (point.value as NSDecimalNumber).doubleValue)
-                )
-                .interpolationMethod(.monotone)
-                .foregroundStyle(Color.brand)
-                .lineStyle(StrokeStyle(lineWidth: 2.5))
-                // Fill starts at the domain floor, not 0 — with a data-hugging
-                // domain a 0 baseline would paint below the plot (no clipping).
-                AreaMark(
-                    x: .value("Day", point.day, unit: .day),
-                    yStart: .value("Base", yDomain.lowerBound),
-                    yEnd: .value("Net Worth", (point.value as NSDecimalNumber).doubleValue)
-                )
-                .interpolationMethod(.monotone)
-                .foregroundStyle(.linearGradient(
-                    colors: [.brand.opacity(0.30), .brand.opacity(0.02)],
-                    startPoint: .top, endPoint: .bottom
-                ))
-
-                if let selectedSnapshot {
-                    RuleMark(x: .value("Day", selectedSnapshot.day, unit: .day))
-                        .foregroundStyle(Color.textSecondary.opacity(0.4))
-                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                    // The label rides the PointMark (the last-drawn mark) so it renders
-                    // on top of every other element; `y: .disabled` keeps it directly
-                    // above the dot instead of being pushed down onto it.
-                    PointMark(
-                        x: .value("Day", selectedSnapshot.day, unit: .day),
-                        y: .value("Net Worth", (selectedSnapshot.value as NSDecimalNumber).doubleValue)
-                    )
-                    .foregroundStyle(Color.brand)
-                    .symbolSize(80)
-                    .annotation(position: .top, spacing: 8,
-                                overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
-                        scrubLabel(selectedSnapshot)
-                    }
-                }
-            }
-            .chartXSelection(value: $selectedDate)
-            .chartYScale(domain: yDomain)
-            .chartXAxis {
-                // Cap the number of labels and tilt them so dense data doesn't overlap.
-                AxisMarks(values: .automatic(desiredCount: 5)) { value in
-                    AxisGridLine().foregroundStyle(Color.hairline)
-                    AxisValueLabel(anchor: .topTrailing) {
-                        if let day = value.as(Date.self) {
-                            Text(day, format: .dateTime.month(.abbreviated).day())
-                                .font(.caption2)
-                                .fixedSize()
-                                // rotationEffect doesn't change the layout box, so
-                                // the tilted text pokes ~13pt above and below it and
-                                // gets clipped/crosses the axis. Vertical padding
-                                // grows the box so the chart reserves enough room.
-                                .padding(.vertical, 10)
-                                .rotationEffect(.degrees(-35))
-                                .foregroundStyle(Color.textSecondary)
-                        }
-                    }
-                }
-            }
-            .chartYAxis { AxisMarks { _ in
-                AxisGridLine().foregroundStyle(Color.hairline)
-                AxisValueLabel().foregroundStyle(Color.textSecondary)
-            } }
-            .frame(height: 260)
-            .padding(.bottom, 8)
-            // Block page swiping from the moment a touch moves on the chart —
-            // waiting for chartXSelection to engage lets the pager grab the
-            // first ~10pt and slide the page. simultaneousGesture keeps the
-            // scrub and vertical List scroll working.
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { _ in
-                        chartTouch = true
-                        updateSuppress()
-                    }
-                    .onEnded { _ in
-                        chartTouch = false
-                        updateSuppress()
-                    }
-            )
-            .accessibilityIdentifier("netWorthChart")
+            // Read SwiftData rows into plain values once; the chart subview owns
+            // the scrub state so drag frames re-render only the chart.
+            NetWorthChart(points: filtered.map {
+                NWPoint(day: $0.day, value: ($0.value as NSDecimalNumber).doubleValue, amount: $0.value)
+            })
         }
     }
 
@@ -275,13 +165,151 @@ struct NetWorthDetailView: View {
         let magnitude = abs(value).formatted(.currency(code: "USD").precision(.fractionLength(0)))
         return value < 0 ? "−\(magnitude)" : "+\(magnitude)"
     }
+}
 
-    private func scrubLabel(_ snapshot: NetWorthSnapshot) -> some View {
+/// One plotted day — plain values, so chart rendering never touches SwiftData.
+struct NWPoint: Identifiable, Equatable {
+    let day: Date
+    let value: Double
+    /// Exact amount for the scrub label (`value` is for plotting).
+    let amount: Decimal
+    var id: Date { day }
+}
+
+/// Net-worth line chart with scrub-to-inspect. Owns the scrub state so a drag
+/// only re-renders this view, and does all per-render work once (not per mark).
+struct NetWorthChart: View {
+    let points: [NWPoint]
+
+    @Environment(AppRouter.self) private var router
+    @State private var selectedDate: Date?
+    /// True while a finger is down on the chart, so page swiping is blocked from
+    /// touch-down — not just once a scrub selection engages.
+    @State private var chartTouch = false
+
+    /// Y range hugging the data (not zero-based) so small changes read as slope.
+    /// Top headroom keeps the scrub popup clear of a near-max dot.
+    static func yDomain(_ points: [NWPoint]) -> ClosedRange<Double> {
+        let maxV = points.map(\.value).max() ?? 1
+        let minV = points.map(\.value).min() ?? 0
+        // Flat history (or a single value) still needs a non-zero span.
+        let span = Swift.max(maxV - minV, Swift.max(abs(maxV) * 0.01, 1))
+        return (minV - span * 0.08) ... (maxV + span * 0.25)
+    }
+
+    /// Point whose day is closest to `date`.
+    static func nearest(to date: Date, in points: [NWPoint]) -> NWPoint? {
+        points.min { abs($0.day.timeIntervalSince(date)) < abs($1.day.timeIntervalSince(date)) }
+    }
+
+    var body: some View {
+        let domain = Self.yDomain(points)
+        let selected = selectedDate.flatMap { Self.nearest(to: $0, in: points) }
+        Chart {
+            ForEach(points) { point in
+                LineMark(
+                    x: .value("Day", point.day, unit: .day),
+                    y: .value("Net Worth", point.value)
+                )
+                .interpolationMethod(.monotone)
+                .foregroundStyle(Color.brand)
+                .lineStyle(StrokeStyle(lineWidth: 2.5))
+                // Fill starts at the domain floor, not 0 — with a data-hugging
+                // domain a 0 baseline would paint below the plot (no clipping).
+                AreaMark(
+                    x: .value("Day", point.day, unit: .day),
+                    yStart: .value("Base", domain.lowerBound),
+                    yEnd: .value("Net Worth", point.value)
+                )
+                .interpolationMethod(.monotone)
+                .foregroundStyle(.linearGradient(
+                    colors: [.brand.opacity(0.30), .brand.opacity(0.02)],
+                    startPoint: .top, endPoint: .bottom
+                ))
+            }
+
+            if let selected {
+                RuleMark(x: .value("Day", selected.day, unit: .day))
+                    .foregroundStyle(Color.textSecondary.opacity(0.4))
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                // The label rides the PointMark (the last-drawn mark) so it renders
+                // on top of every other element; `y: .disabled` keeps it directly
+                // above the dot instead of being pushed down onto it.
+                PointMark(
+                    x: .value("Day", selected.day, unit: .day),
+                    y: .value("Net Worth", selected.value)
+                )
+                .foregroundStyle(Color.brand)
+                .symbolSize(80)
+                .annotation(position: .top, spacing: 8,
+                            overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                    scrubLabel(selected)
+                }
+            }
+        }
+        .chartXSelection(value: $selectedDate)
+        .chartYScale(domain: domain)
+        .chartXAxis {
+            // Cap the number of labels and tilt them so dense data doesn't overlap.
+            AxisMarks(values: .automatic(desiredCount: 5)) { value in
+                AxisGridLine().foregroundStyle(Color.hairline)
+                AxisValueLabel(anchor: .topTrailing) {
+                    if let day = value.as(Date.self) {
+                        Text(day, format: .dateTime.month(.abbreviated).day())
+                            .font(.caption2)
+                            .fixedSize()
+                            // rotationEffect doesn't change the layout box, so
+                            // the tilted text pokes ~13pt above and below it and
+                            // gets clipped/crosses the axis. Vertical padding
+                            // grows the box so the chart reserves enough room.
+                            .padding(.vertical, 10)
+                            .rotationEffect(.degrees(-35))
+                            .foregroundStyle(Color.textSecondary)
+                    }
+                }
+            }
+        }
+        .chartYAxis { AxisMarks { _ in
+            AxisGridLine().foregroundStyle(Color.hairline)
+            AxisValueLabel().foregroundStyle(Color.textSecondary)
+        } }
+        .frame(height: 260)
+        .padding(.bottom, 8)
+        // Block page swiping from the moment a touch moves on the chart —
+        // waiting for chartXSelection to engage lets the pager grab the
+        // first ~10pt and slide the page. simultaneousGesture keeps the
+        // scrub and vertical List scroll working.
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in
+                    // Only write on the transition — not every drag frame.
+                    if !chartTouch {
+                        chartTouch = true
+                        updateSuppress()
+                    }
+                }
+                .onEnded { _ in
+                    chartTouch = false
+                    updateSuppress()
+                }
+        )
+        .accessibilityIdentifier("netWorthChart")
+        // While a finger is on the chart or a scrub selection is active, the
+        // horizontal drag is the chart's — block the left-swipe-to-next-tab
+        // gesture so scrubbing can't page away.
+        .onChange(of: selectedDate) { updateSuppress() }
+    }
+
+    private func updateSuppress() {
+        router.suppressPageSwipe = chartTouch || selectedDate != nil
+    }
+
+    private func scrubLabel(_ point: NWPoint) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(snapshot.day, format: .dateTime.month(.abbreviated).day().year())
+            Text(point.day, format: .dateTime.month(.abbreviated).day().year())
                 .font(.caption2)
                 .foregroundStyle(Color.textSecondary)
-            Text(Money.string(snapshot.value))
+            Text(Money.string(point.amount))
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(Color.textPrimary)
         }
