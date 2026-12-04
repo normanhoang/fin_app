@@ -78,6 +78,13 @@ https://normanhoang.github.io/fin_app/simplefin-setup
 ## Privacy Policy URL
 `https://normanhoang.github.io/fin_app/privacy`
 
+## What's New (version 1.12.1)
+`Smoother net worth graph:
+
+• Scrubbing through your net-worth history now follows your finger smoothly,
+  even across a full year or all time. Before, it could lag and stutter on
+  longer ranges.`
+
 ## What's New (version 1.12.0)
 `Choose which accounts count toward your net worth:
 
